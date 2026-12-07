@@ -21,6 +21,10 @@ BULAN = ["Tanpa tenggat", "Januari", "Februari", "Maret", "April", "Mei", "Juni"
 st.set_page_config(page_title=f"{APP_NAME} - Tabungan Mahasiswa", page_icon="🐷", layout="centered")
 
 st.markdown("""
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label {
+    color: #ffffff !important;
+}
 <style>
 .stApp{background:linear-gradient(160deg,#0b3d91 0%,#0a2a66 55%,#071a45 100%);}
 [data-testid="stHeader"]{background:transparent;}
@@ -43,6 +47,8 @@ st.markdown("""
 .sum .lbl{font-size:.85rem;opacity:.85;}
 .sum .big{font-size:2rem;font-weight:700;}
 .sum .mid{font-size:1.4rem;font-weight:700;}
+[data-testid="stWidgetLabel"] p,
+[data-testid="stWidgetLabel"] label{color:#fff !important;}
 </style>
 """, unsafe_allow_html=True)
 
