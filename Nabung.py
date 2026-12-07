@@ -82,7 +82,7 @@ header[data-testid="stHeader"] {
     opacity: 1 !important;
 }
 
-/* File uploader: pastikan dropzone dan teks di dalamnya berkontras jelas */
+/* File uploader */
 [data-testid="stFileUploader"] section {
     background-color: #f8fafc !important;
     border: 1.5px dashed #64748b !important;
@@ -294,7 +294,7 @@ header[data-testid="stHeader"] {
     fill: #1e3a8a !important;
 }
 
-/* Layar depan (Welcome) */
+/* Layar depan (Welcome / Opening) */
 .hero-card {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -526,6 +526,11 @@ def cb_enter():
     st.session_state.entered = True
 
 
+def cb_back_welcome():
+    st.session_state.name_in = S().get("name", "")
+    st.session_state.entered = False
+
+
 def cb_topup():
     n = angka(st.session_state.get("inp_wallet", ""))
     if n <= 0:
@@ -658,13 +663,13 @@ def hapus_file_lampiran(file_id: str):
 def show_welcome():
     st.markdown("""
     <div class="hero-card">
-        <div class="pill-badge">✨ Tabungan Digital Mahasiswa</div>
+        <div class="pill-badge">✨ Selamat Datang · Tabungan Mahasiswa</div>
         <p class="welcome">🐷 Nabungin</p>
         <p class="welcome-sub">Atur pos tabungan kuliah, laptop, atau liburan. Mulai dari nominal kecil dan pantau progresmu kapan saja.</p>
         <ul class="feature-list">
             <li>Pisahkan dana dompet dan target tabungan</li>
             <li>Pantau persentase dan sisa target secara langsung</li>
-            <li>Nyaman dibuka di layar HP maupun laptop</li>
+            <li>Ubah foto profil dan simpan file pendukung</li>
         </ul>
     </div>
     """, unsafe_allow_html=True)
@@ -677,15 +682,19 @@ def show_header(d: dict):
     avatar_filename = d.get("avatar_file", "")
     avatar_path = UPLOAD_DIR / avatar_filename if avatar_filename else None
 
-    st.markdown('<div class="hrow">', unsafe_allow_html=True)
-    if avatar_path and avatar_path.exists():
-        st.markdown('<div class="avatar-img-wrap">', unsafe_allow_html=True)
-        st.image(str(avatar_path), width=58)
-        st.markdown('</div>', unsafe_allow_html=True)
-    else:
-        st.markdown('<div class="avatar">🐷</div>', unsafe_allow_html=True)
+    col_h, col_btn = st.columns([3, 1.15])
+    with col_h:
+        st.markdown('<div class="hrow">', unsafe_allow_html=True)
+        if avatar_path and avatar_path.exists():
+            st.markdown('<div class="avatar-img-wrap">', unsafe_allow_html=True)
+            st.image(str(avatar_path), width=58)
+            st.markdown('</div>', unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="avatar">🐷</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="hello">Halo, {html.escape(d["name"])}!</div></div>', unsafe_allow_html=True)
 
-    st.markdown(f'<div class="hello">Halo, {html.escape(d["name"])}!</div></div>', unsafe_allow_html=True)
+    with col_btn:
+        st.button("Opening", key="btn_to_welcome", use_container_width=True, on_click=cb_back_welcome)
 
 
 def show_profile_and_files(d: dict):
@@ -705,207 +714,3 @@ def show_profile_and_files(d: dict):
                 safe_unlink(UPLOAD_DIR / old_avatar)
             new_avatar_name = f"avatar_{uuid.uuid4().hex[:10]}{ext}"
             (UPLOAD_DIR / new_avatar_name).write_bytes(uploaded_avatar.getvalue())
-            d["avatar_file"] = new_avatar_name
-            st.session_state.avatar_version = av_ver + 1
-            save()
-            st.toast("Foto profil diperbarui!", icon="🖼️")
-            st.rerun()
-
-        if d.get("avatar_file"):
-            st.button(
-                "Pakai emoji default",
-                key="btn_reset_avatar",
-                use_container_width=True,
-                on_click=reset_avatar,
-            )
-
-        st.divider()
-        st.markdown("**Tambah File (Bukti Top-up / Catatan / Dokumen)**")
-        file_ver = st.session_state.get("file_version", 0)
-        uploaded_files = st.file_uploader(
-            "Unggah satu atau beberapa file",
-            type=ALLOWED_FILE_TYPES,
-            accept_multiple_files=True,
-            key=f"up_files_{file_ver}",
-            label_visibility="collapsed",
-        )
-        catatan = st.text_input(
-            "Catatan file (opsional)",
-            placeholder="contoh: Bukti transfer bulan Desember",
-            key=f"file_note_{file_ver}",
-        )
-        if st.button("Simpan File", type="primary", use_container_width=True, key="btn_save_files"):
-            if not uploaded_files:
-                st.toast("Pilih file dulu sebelum menyimpan.", icon="⚠️")
-            else:
-                for uf in uploaded_files:
-                    ext = Path(uf.name).suffix.lower()
-                    stored_name = f"doc_{uuid.uuid4().hex[:10]}{ext}"
-                    raw_bytes = uf.getvalue()
-                    (UPLOAD_DIR / stored_name).write_bytes(raw_bytes)
-                    d["files"].append({
-                        "id": uuid.uuid4().hex[:8],
-                        "original_name": uf.name,
-                        "stored_name": stored_name,
-                        "size": len(raw_bytes),
-                        "note": catatan.strip(),
-                    })
-                st.session_state.file_version = file_ver + 1
-                save()
-                st.toast(f"{len(uploaded_files)} file tersimpan.", icon="📂")
-                st.rerun()
-
-        st.markdown("**Daftar File Tersimpan**")
-        daftar_file = d.get("files", [])
-        if not daftar_file:
-            st.caption("Belum ada file yang ditambahkan.")
-        else:
-            for item in reversed(daftar_file):
-                fid = item["id"]
-                fpath = UPLOAD_DIR / item.get("stored_name", "")
-                meta_parts = [format_ukuran(item.get("size", 0))]
-                if item.get("note"):
-                    meta_parts.append(item["note"])
-
-                st.markdown('<div class="file-row">', unsafe_allow_html=True)
-                st.markdown(
-                    f'<p class="file-name">📄 {html.escape(item.get("original_name", "file"))}</p>'
-                    f'<p class="file-meta">{" · ".join(html.escape(p) for p in meta_parts)}</p>',
-                    unsafe_allow_html=True,
-                )
-                if fpath.exists() and fpath.suffix.lower() in IMAGE_EXTENSIONS:
-                    st.image(str(fpath), use_container_width=True)
-
-                col_dl, col_rm = st.columns(2)
-                if fpath.exists():
-                    col_dl.download_button(
-                        "Unduh",
-                        data=fpath.read_bytes(),
-                        file_name=item.get("original_name", "file"),
-                        key=f"dl_{fid}",
-                        use_container_width=True,
-                    )
-                else:
-                    col_dl.caption("File hilang")
-
-                col_rm.button(
-                    "Hapus",
-                    key=f"rm_{fid}",
-                    use_container_width=True,
-                    on_click=hapus_file_lampiran,
-                    args=(fid,),
-                )
-                st.markdown('</div>', unsafe_allow_html=True)
-
-
-def show_goal(g: dict):
-    pct = min(g["saved"] / g["target"], 1.0) if g["target"] else 0
-    tenggat = "Tanpa tenggat" if g["bulan"] == BULAN[0] else f'Tenggat {g["bulan"]} {g["tahun"]}'
-    sisa = max(g["target"] - g["saved"], 0)
-    gid = g["id"]
-
-    with st.container(key=f"goal_{gid}"):
-        st.markdown(f'<p class="gtitle">{g["icon"]} {html.escape(g["name"])}</p>', unsafe_allow_html=True)
-        st.markdown(f'<p class="gsub">Target {rp(g["target"])} · {tenggat}</p>', unsafe_allow_html=True)
-        st.progress(pct)
-        st.markdown(f'<p class="gprog">{rp(g["saved"])} terkumpul · {int(pct * 100)}%</p>', unsafe_allow_html=True)
-        if sisa == 0:
-            st.markdown('<p class="ghint">Target tercapai! 🎉</p>', unsafe_allow_html=True)
-        else:
-            st.markdown(f'<p class="ghint">Kurang {rp(sisa)} lagi dari target.</p>', unsafe_allow_html=True)
-
-        st.text_input(
-            "Nominal",
-            placeholder="contoh: 50.000",
-            key=f"inp_{gid}",
-            label_visibility="collapsed",
-            on_change=cb_format,
-            args=(f"inp_{gid}",),
-        )
-        c1, c2 = st.columns(2)
-        c1.button("Isi", key=f"isi_{gid}", type="primary", use_container_width=True, on_click=cb_isi, args=(gid,))
-        c2.button("Tarik", key=f"tarik_{gid}", use_container_width=True, on_click=cb_tarik_goal, args=(gid,))
-
-        if st.session_state.confirm_del == gid:
-            st.markdown(
-                '<p class="ghint">Yakin hapus? Dana di goals ini kembali ke dompet.</p>',
-                unsafe_allow_html=True,
-            )
-            d1, d2 = st.columns(2)
-            d1.button(
-                "Ya, hapus",
-                key=f"yes_{gid}",
-                type="primary",
-                use_container_width=True,
-                on_click=cb_delete,
-                args=(gid,),
-            )
-            d2.button("Batal", key=f"no_{gid}", use_container_width=True, on_click=cb_cancel_delete)
-        else:
-            st.button("Hapus goals", key=f"del_{gid}", use_container_width=True, on_click=cb_ask_delete, args=(gid,))
-
-
-def show_new_goal_form():
-    with st.expander("+ Buat Goals Baru"):
-        st.text_input("Nama goals", placeholder="contoh: Laptop baru", key="new_name")
-        st.text_input(
-            "Target (Rp)",
-            placeholder="contoh: 5.000.000",
-            key="new_target",
-            on_change=cb_format,
-            args=("new_target",),
-        )
-        c1, c2 = st.columns(2)
-        bulan_pilihan = c1.selectbox("Bulan tenggat", BULAN, key="new_bulan")
-        c2.selectbox("Tahun tenggat", TAHUN, key="new_tahun", disabled=(bulan_pilihan == BULAN[0]))
-        st.selectbox("Ikon", IKON, key="new_icon")
-        st.button("Simpan Goals", type="primary", use_container_width=True, on_click=cb_new_goal)
-
-
-def show_app():
-    d = S()
-    total = sum(g["saved"] for g in d["goals"])
-
-    show_header(d)
-    show_profile_and_files(d)
-
-    st.markdown(
-        f'<div class="sum"><p class="lbl">Total terkumpul di semua goals</p>'
-        f'<p class="big">{rp(total)}</p>'
-        f'<p class="lbl">Saldo dompet (simulasi)</p>'
-        f'<p class="mid">{rp(d["wallet"])}</p></div>',
-        unsafe_allow_html=True,
-    )
-
-    st.text_input(
-        "Nominal dompet",
-        placeholder="contoh: 100.000",
-        key="inp_wallet",
-        label_visibility="collapsed",
-        on_change=cb_format,
-        args=("inp_wallet",),
-    )
-    c1, c2 = st.columns(2)
-    c1.button("Top up", type="primary", use_container_width=True, on_click=cb_topup)
-    c2.button("Tarik", use_container_width=True, on_click=cb_tarik)
-    st.button("Tarik semua saldo (jadi Rp 0)", use_container_width=True, on_click=cb_tarik_semua)
-
-    if not d["goals"]:
-        st.info("Belum ada goals. Buat satu dulu, yuk!")
-    for g in d["goals"]:
-        show_goal(g)
-    show_new_goal_form()
-
-
-# ---------- Main ----------
-if "data" not in st.session_state:
-    st.session_state.data = load()
-    st.session_state.entered = bool(st.session_state.data.get("name"))
-    st.session_state.confirm_del = None
-    st.session_state.avatar_version = 0
-    st.session_state.file_version = 0
-
-if st.session_state.entered:
-    show_app()
-else:
-    show_welcome()
