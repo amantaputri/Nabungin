@@ -285,7 +285,6 @@ header[data-testid="stHeader"] {
     fill: #1e3a8a !important;
 }
 
-/* Layar Opening / Welcome 1 Layar */
 .hero-card {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -499,7 +498,7 @@ def load() -> dict:
             data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
             if isinstance(data, dict):
                 data.setdefault("name", "")
-                data.setdefault("wallet", 5_000_000)
+                data.setdefault("wallet", 0)
                 data.setdefault("goals", [])
                 data.setdefault("next_id", 1)
                 data.setdefault("avatar_file", "")
@@ -509,7 +508,7 @@ def load() -> dict:
             pass
     return {
         "name": "",
-        "wallet": 5_000_000,
+        "wallet": 0,
         "goals": [],
         "next_id": 1,
         "avatar_file": "",
