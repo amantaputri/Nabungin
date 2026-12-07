@@ -26,52 +26,14 @@ st.markdown("""
     color: #ffffff !important;
 }
 <style>
-/* Semua teks di halaman jadi putih */
-[data-testid="stMarkdownContainer"] p,
-[data-testid="stMarkdownContainer"] span,
-[data-testid="stMarkdownContainer"] li,
-[data-testid="stMarkdownContainer"] h1,
-[data-testid="stMarkdownContainer"] h2,
-[data-testid="stMarkdownContainer"] h3,
-[data-testid="stMarkdownContainer"] h4,
-[data-testid="stCaptionContainer"],
-[data-testid="stCaptionContainer"] *,
-[data-testid="stHeading"] *,
-[data-testid="stMetricLabel"] *,
-[data-testid="stMetricValue"] *{
-  color:#fff !important;
-}
-
-/* Pengecualian: tombol putih (Tarik, Hapus goals, dll) tetap teks gelap */
-[data-testid="stBaseButton-secondary"] p,
-[data-testid="stBaseButton-secondary"] span,
-.stButton button[kind="secondary"] p{
-  color:#1f2937 !important;
-}
-
-/* Tombol merah (Top up, Isi, Simpan Goals) tetap teks putih */
-[data-testid="stBaseButton-primary"] p,
-[data-testid="stBaseButton-primary"] span,
-.stButton button[kind="primary"] p{
-  color:#fff !important;
-}
-
-/* Header expander "+ Buat Goals Baru" latarnya terang, teks gelap */
-[data-testid="stExpander"] summary p,
-[data-testid="stExpander"] summary span{
-  color:#1f2937 !important;
-}
-
-/* Kotak info/peringatan latarnya terang, teks gelap */
-[data-testid="stAlert"] p,
-[data-testid="stAlert"] span{
-  color:#1e3a8a !important;
-}
-
-/* Teks di dalam kolom isian tetap gelap */
-input, textarea{
-  color:#111827 !important;
-}
+[data-testid="stWidgetLabel"] p{color:#fff !important;}
+[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stMarkdownContainer"] h3,
+[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stCaptionContainer"] p{color:#fff !important;}
+[data-testid="stBaseButton-secondary"] p{color:#1f2937 !important;}
+[data-testid="stBaseButton-primary"] p{color:#fff !important;}
+[data-testid="stExpander"] summary p{color:#1f2937 !important;}
+[data-testid="stAlert"] p{color:#1e3a8a !important;}
 </style>
 """, unsafe_allow_html=True)
 
