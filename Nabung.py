@@ -1,5 +1,6 @@
 import html
 import json
+import uuid
 from pathlib import Path
 
 import streamlit as st
@@ -11,6 +12,12 @@ st.set_page_config(
 )
 
 DATA_FILE = Path("nabungin_data.json")
+UPLOAD_DIR = Path("nabungin_uploads")
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+ALLOWED_FILE_TYPES = ["pdf", "png", "jpg", "jpeg", "webp", "txt", "csv", "xlsx"]
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
+
 BULAN = [
     "Tanpa tenggat", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
     "Juli", "Agustus", "September", "Oktober", "November", "Desember",
@@ -67,7 +74,7 @@ header[data-testid="stHeader"] {
     background-color: #f8fafc !important;
     border: 1px solid #cbd5e1 !important;
     border-radius: 12px !important;
-    font-size: 16px !important; /* cegah auto-zoom di iOS */
+    font-size: 16px !important;
 }
 
 .stApp input::placeholder, .stApp textarea::placeholder {
@@ -75,7 +82,34 @@ header[data-testid="stHeader"] {
     opacity: 1 !important;
 }
 
-/* Selectbox & menu dropdown (termasuk popover di luar .stApp) */
+/* File uploader: pastikan dropzone dan teks di dalamnya berkontras jelas */
+[data-testid="stFileUploader"] section {
+    background-color: #f8fafc !important;
+    border: 1.5px dashed #64748b !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+}
+
+[data-testid="stFileUploader"] section span,
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploader"] section div {
+    color: var(--ink-dark) !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background-color: #e2e8f0 !important;
+    color: var(--ink-dark) !important;
+    border: 1px solid #94a3b8 !important;
+    border-radius: 10px !important;
+}
+
+[data-testid="stFileUploader"] [data-testid="stFileUploaderFileName"],
+[data-testid="stFileUploader"] [data-testid="stFileUploaderFile"] span,
+[data-testid="stFileUploader"] [data-testid="stFileUploaderFile"] small {
+    color: #ffffff !important;
+}
+
+/* Selectbox & menu dropdown */
 [data-baseweb="select"] > div {
     background-color: #f8fafc !important;
     border: 1px solid #cbd5e1 !important;
@@ -140,6 +174,20 @@ header[data-testid="stHeader"] {
     color: var(--ink-dark) !important;
 }
 
+/* Download button */
+[data-testid="stDownloadButton"] button {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    min-height: 40px;
+}
+
+[data-testid="stDownloadButton"] button p,
+[data-testid="stDownloadButton"] button span {
+    color: var(--ink-dark) !important;
+    font-weight: 600 !important;
+}
+
 /* Progress bar */
 [data-testid="stProgress"] > div > div {
     background-color: rgba(255, 255, 255, 0.22) !important;
@@ -152,7 +200,7 @@ header[data-testid="stHeader"] {
     border-radius: 999px !important;
 }
 
-/* Kartu goals */
+/* Kartu goals & item file */
 [class*="st-key-goal_"] {
     background: var(--card-bg);
     border: 1px solid var(--card-border);
@@ -160,6 +208,28 @@ header[data-testid="stHeader"] {
     padding: 16px;
     margin-bottom: 12px;
     backdrop-filter: blur(8px);
+}
+
+.file-row {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+}
+
+.file-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff !important;
+    margin: 0 0 2px 0;
+    word-break: break-word;
+}
+
+.file-meta {
+    font-size: 0.78rem;
+    color: #cbd5e1 !important;
+    margin: 0;
 }
 
 .gtitle {
@@ -210,7 +280,7 @@ header[data-testid="stHeader"] {
     font-weight: 600;
 }
 
-/* Kotak info (st.info) */
+/* Kotak info */
 [data-testid="stAlert"] {
     background-color: #eff6ff !important;
     border: 1px solid #93c5fd !important;
@@ -224,7 +294,7 @@ header[data-testid="stHeader"] {
     fill: #1e3a8a !important;
 }
 
-/* Layar depan (Welcome) ala aplikasi mobile */
+/* Layar depan (Welcome) */
 .hero-card {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -269,7 +339,7 @@ header[data-testid="stHeader"] {
     line-height: 1.6;
 }
 
-/* Header & kartu ringkasan saldo */
+/* Header & ringkasan saldo */
 .hrow {
     display: flex;
     align-items: center;
@@ -278,16 +348,31 @@ header[data-testid="stHeader"] {
 }
 
 .avatar {
-    width: 54px;
-    height: 54px;
+    width: 56px;
+    height: 56px;
     border-radius: 50%;
     font-size: 1.65rem;
     background: linear-gradient(135deg, #2563eb, #38bdf8);
-    border: 2px solid rgba(255, 255, 255, 0.55);
+    border: 2px solid rgba(255, 255, 255, 0.65);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
+}
+
+.avatar-img-wrap [data-testid="stImage"] {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+}
+
+.avatar-img-wrap [data-testid="stImage"] img {
+    width: 58px !important;
+    height: 58px !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+    border: 2px solid rgba(255, 255, 255, 0.75) !important;
 }
 
 .hello {
@@ -330,7 +415,6 @@ header[data-testid="stHeader"] {
     line-height: 1.25;
 }
 
-/* Penyesuaian khusus layar HP kecil */
 @media (max-width: 600px) {
     .block-container {
         padding-top: 1rem;
@@ -358,19 +442,33 @@ header[data-testid="stHeader"] {
 """, unsafe_allow_html=True)
 
 
-# ---------- Data ----------
+# ---------- Data & File ----------
 def load() -> dict:
     if DATA_FILE.exists():
         try:
-            return json.loads(DATA_FILE.read_text(encoding="utf-8"))
+            data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+            data.setdefault("name", "")
+            data.setdefault("wallet", 5_000_000)
+            data.setdefault("goals", [])
+            data.setdefault("next_id", 1)
+            data.setdefault("avatar_file", "")
+            data.setdefault("files", [])
+            return data
         except (json.JSONDecodeError, OSError):
             pass
-    return {"name": "", "wallet": 5_000_000, "goals": [], "next_id": 1}
+    return {
+        "name": "",
+        "wallet": 5_000_000,
+        "goals": [],
+        "next_id": 1,
+        "avatar_file": "",
+        "files": [],
+    }
 
 
 def save():
     try:
-        DATA_FILE.write_text(json.dumps(S(), ensure_ascii=False), encoding="utf-8")
+        DATA_FILE.write_text(json.dumps(S(), ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError:
         pass
 
@@ -388,11 +486,27 @@ def angka(teks: str) -> int:
     return int(d) if d else 0
 
 
+def format_ukuran(size_bytes: int) -> str:
+    if size_bytes < 1024:
+        return f"{size_bytes} B"
+    if size_bytes < 1024 * 1024:
+        return f"{size_bytes / 1024:.1f} KB"
+    return f"{size_bytes / (1024 * 1024):.1f} MB"
+
+
 def find(gid: int):
     for g in S()["goals"]:
         if g["id"] == gid:
             return g
     return None
+
+
+def safe_unlink(path: Path):
+    try:
+        if path.exists() and path.is_file():
+            path.unlink()
+    except OSError:
+        pass
 
 
 # ---------- Callback ----------
@@ -518,6 +632,28 @@ def cb_new_goal():
     st.toast("Goals tersimpan.", icon="🎯")
 
 
+def reset_avatar():
+    old_name = S().get("avatar_file", "")
+    if old_name:
+        safe_unlink(UPLOAD_DIR / old_name)
+    S()["avatar_file"] = ""
+    st.session_state.avatar_version = st.session_state.get("avatar_version", 0) + 1
+    save()
+    st.toast("Foto profil dikembalikan ke emoji.", icon="🔄")
+
+
+def hapus_file_lampiran(file_id: str):
+    tersisa = []
+    for item in S().get("files", []):
+        if item.get("id") == file_id:
+            safe_unlink(UPLOAD_DIR / item.get("stored_name", ""))
+        else:
+            tersisa.append(item)
+    S()["files"] = tersisa
+    save()
+    st.toast("File dihapus.", icon="🗑️")
+
+
 # ---------- Tampilan halaman ----------
 def show_welcome():
     st.markdown("""
@@ -535,6 +671,131 @@ def show_welcome():
 
     st.text_input("Siapa namamu?", placeholder="contoh: Raisa", key="name_in")
     st.button("Mulai Nabung →", type="primary", use_container_width=True, on_click=cb_enter)
+
+
+def show_header(d: dict):
+    avatar_filename = d.get("avatar_file", "")
+    avatar_path = UPLOAD_DIR / avatar_filename if avatar_filename else None
+
+    st.markdown('<div class="hrow">', unsafe_allow_html=True)
+    if avatar_path and avatar_path.exists():
+        st.markdown('<div class="avatar-img-wrap">', unsafe_allow_html=True)
+        st.image(str(avatar_path), width=58)
+        st.markdown('</div>', unsafe_allow_html=True)
+    else:
+        st.markdown('<div class="avatar">🐷</div>', unsafe_allow_html=True)
+
+    st.markdown(f'<div class="hello">Halo, {html.escape(d["name"])}!</div></div>', unsafe_allow_html=True)
+
+
+def show_profile_and_files(d: dict):
+    with st.expander("🖼️ Ubah Foto Profil & 📂 File"):
+        st.markdown("**Foto Profil**")
+        av_ver = st.session_state.get("avatar_version", 0)
+        uploaded_avatar = st.file_uploader(
+            "Pilih foto profil",
+            type=["png", "jpg", "jpeg", "webp"],
+            key=f"up_avatar_{av_ver}",
+            label_visibility="collapsed",
+        )
+        if uploaded_avatar is not None:
+            ext = Path(uploaded_avatar.name).suffix.lower() or ".png"
+            old_avatar = d.get("avatar_file", "")
+            if old_avatar:
+                safe_unlink(UPLOAD_DIR / old_avatar)
+            new_avatar_name = f"avatar_{uuid.uuid4().hex[:10]}{ext}"
+            (UPLOAD_DIR / new_avatar_name).write_bytes(uploaded_avatar.getvalue())
+            d["avatar_file"] = new_avatar_name
+            st.session_state.avatar_version = av_ver + 1
+            save()
+            st.toast("Foto profil diperbarui!", icon="🖼️")
+            st.rerun()
+
+        if d.get("avatar_file"):
+            st.button(
+                "Pakai emoji default",
+                key="btn_reset_avatar",
+                use_container_width=True,
+                on_click=reset_avatar,
+            )
+
+        st.divider()
+        st.markdown("**Tambah File (Bukti Top-up / Catatan / Dokumen)**")
+        file_ver = st.session_state.get("file_version", 0)
+        uploaded_files = st.file_uploader(
+            "Unggah satu atau beberapa file",
+            type=ALLOWED_FILE_TYPES,
+            accept_multiple_files=True,
+            key=f"up_files_{file_ver}",
+            label_visibility="collapsed",
+        )
+        catatan = st.text_input(
+            "Catatan file (opsional)",
+            placeholder="contoh: Bukti transfer bulan Desember",
+            key=f"file_note_{file_ver}",
+        )
+        if st.button("Simpan File", type="primary", use_container_width=True, key="btn_save_files"):
+            if not uploaded_files:
+                st.toast("Pilih file dulu sebelum menyimpan.", icon="⚠️")
+            else:
+                for uf in uploaded_files:
+                    ext = Path(uf.name).suffix.lower()
+                    stored_name = f"doc_{uuid.uuid4().hex[:10]}{ext}"
+                    raw_bytes = uf.getvalue()
+                    (UPLOAD_DIR / stored_name).write_bytes(raw_bytes)
+                    d["files"].append({
+                        "id": uuid.uuid4().hex[:8],
+                        "original_name": uf.name,
+                        "stored_name": stored_name,
+                        "size": len(raw_bytes),
+                        "note": catatan.strip(),
+                    })
+                st.session_state.file_version = file_ver + 1
+                save()
+                st.toast(f"{len(uploaded_files)} file tersimpan.", icon="📂")
+                st.rerun()
+
+        st.markdown("**Daftar File Tersimpan**")
+        daftar_file = d.get("files", [])
+        if not daftar_file:
+            st.caption("Belum ada file yang ditambahkan.")
+        else:
+            for item in reversed(daftar_file):
+                fid = item["id"]
+                fpath = UPLOAD_DIR / item.get("stored_name", "")
+                meta_parts = [format_ukuran(item.get("size", 0))]
+                if item.get("note"):
+                    meta_parts.append(item["note"])
+
+                st.markdown('<div class="file-row">', unsafe_allow_html=True)
+                st.markdown(
+                    f'<p class="file-name">📄 {html.escape(item.get("original_name", "file"))}</p>'
+                    f'<p class="file-meta">{" · ".join(html.escape(p) for p in meta_parts)}</p>',
+                    unsafe_allow_html=True,
+                )
+                if fpath.exists() and fpath.suffix.lower() in IMAGE_EXTENSIONS:
+                    st.image(str(fpath), use_container_width=True)
+
+                col_dl, col_rm = st.columns(2)
+                if fpath.exists():
+                    col_dl.download_button(
+                        "Unduh",
+                        data=fpath.read_bytes(),
+                        file_name=item.get("original_name", "file"),
+                        key=f"dl_{fid}",
+                        use_container_width=True,
+                    )
+                else:
+                    col_dl.caption("File hilang")
+
+                col_rm.button(
+                    "Hapus",
+                    key=f"rm_{fid}",
+                    use_container_width=True,
+                    on_click=hapus_file_lampiran,
+                    args=(fid,),
+                )
+                st.markdown('</div>', unsafe_allow_html=True)
 
 
 def show_goal(g: dict):
@@ -605,11 +866,9 @@ def show_app():
     d = S()
     total = sum(g["saved"] for g in d["goals"])
 
-    st.markdown(
-        f'<div class="hrow"><div class="avatar">😊</div>'
-        f'<div class="hello">Halo, {html.escape(d["name"])}!</div></div>',
-        unsafe_allow_html=True,
-    )
+    show_header(d)
+    show_profile_and_files(d)
+
     st.markdown(
         f'<div class="sum"><p class="lbl">Total terkumpul di semua goals</p>'
         f'<p class="big">{rp(total)}</p>'
@@ -643,6 +902,8 @@ if "data" not in st.session_state:
     st.session_state.data = load()
     st.session_state.entered = bool(st.session_state.data.get("name"))
     st.session_state.confirm_del = None
+    st.session_state.avatar_version = 0
+    st.session_state.file_version = 0
 
 if st.session_state.entered:
     show_app()
