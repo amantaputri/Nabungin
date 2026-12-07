@@ -26,29 +26,52 @@ st.markdown("""
     color: #ffffff !important;
 }
 <style>
-.stApp{background:linear-gradient(160deg,#0b3d91 0%,#0a2a66 55%,#071a45 100%);}
-[data-testid="stHeader"]{background:transparent;}
-.block-container{max-width:460px;padding-top:2rem;}
-.logo{font-size:3.6rem;width:110px;height:110px;margin:20px auto 18px;border-radius:32px;
-  background:linear-gradient(135deg,#2563eb,#38bdf8);display:flex;align-items:center;
-  justify-content:center;box-shadow:0 14px 32px rgba(37,99,235,.5);}
-.center{text-align:center;color:#a9c4f0;}
-.brand{font-size:2.8rem;font-weight:800;text-align:center;margin:4px 0 10px;
-  background:linear-gradient(90deg,#fff,#7dd3fc);-webkit-background-clip:text;
-  background-clip:text;color:transparent;}
-.hrow{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
-.avatar{width:64px;height:64px;border-radius:50%;flex:none;font-size:1.9rem;
-  background:linear-gradient(135deg,#2563eb,#38bdf8);border:2px solid rgba(255,255,255,.5);
-  box-shadow:0 6px 16px rgba(37,99,235,.5);display:flex;align-items:center;justify-content:center;overflow:hidden;}
-.avatar img{width:100%;height:100%;object-fit:cover;}
-.hello{font-size:1.5rem;font-weight:700;color:#fff;}
-.sum{background:linear-gradient(135deg,#2563eb 0%,#38bdf8 100%);border-radius:22px;
-  padding:20px;margin:10px 0 14px;box-shadow:0 14px 32px rgba(37,99,235,.45);color:#fff;}
-.sum .lbl{font-size:.85rem;opacity:.85;}
-.sum .big{font-size:2rem;font-weight:700;}
-.sum .mid{font-size:1.4rem;font-weight:700;}
-[data-testid="stWidgetLabel"] p,
-[data-testid="stWidgetLabel"] label{color:#fff !important;}
+/* Semua teks di halaman jadi putih */
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] span,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h4,
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] *,
+[data-testid="stHeading"] *,
+[data-testid="stMetricLabel"] *,
+[data-testid="stMetricValue"] *{
+  color:#fff !important;
+}
+
+/* Pengecualian: tombol putih (Tarik, Hapus goals, dll) tetap teks gelap */
+[data-testid="stBaseButton-secondary"] p,
+[data-testid="stBaseButton-secondary"] span,
+.stButton button[kind="secondary"] p{
+  color:#1f2937 !important;
+}
+
+/* Tombol merah (Top up, Isi, Simpan Goals) tetap teks putih */
+[data-testid="stBaseButton-primary"] p,
+[data-testid="stBaseButton-primary"] span,
+.stButton button[kind="primary"] p{
+  color:#fff !important;
+}
+
+/* Header expander "+ Buat Goals Baru" latarnya terang, teks gelap */
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span{
+  color:#1f2937 !important;
+}
+
+/* Kotak info/peringatan latarnya terang, teks gelap */
+[data-testid="stAlert"] p,
+[data-testid="stAlert"] span{
+  color:#1e3a8a !important;
+}
+
+/* Teks di dalam kolom isian tetap gelap */
+input, textarea{
+  color:#111827 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
