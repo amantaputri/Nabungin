@@ -285,6 +285,7 @@ header[data-testid="stHeader"] {
     fill: #1e3a8a !important;
 }
 
+/* Layar Opening / Welcome 1 Layar */
 .hero-card {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -492,20 +493,7 @@ header[data-testid="stHeader"] {
 
 
 # ---------- Data & File ----------
-def load() -> dict:
-    if DATA_FILE.exists():
-        try:
-            data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-            if isinstance(data, dict):
-                data.setdefault("name", "")
-                data.setdefault("wallet", 0)
-                data.setdefault("goals", [])
-                data.setdefault("next_id", 1)
-                data.setdefault("avatar_file", "")
-                data.setdefault("files", [])
-                return data
-        except (json.JSONDecodeError, OSError):
-            pass
+def default_data() -> dict:
     return {
         "name": "",
         "wallet": 0,
@@ -514,6 +502,39 @@ def load() -> dict:
         "avatar_file": "",
         "files": [],
     }
+
+
+def load() -> dict:
+    base = default_data()
+    if DATA_FILE.exists():
+        try:
+            data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                base["name"] = str(data.get("name", ""))
+                raw_wallet = int(data.get("wallet", 0) or 0)
+                goals = data.get("goals") if isinstance(data.get("goals"), list) else []
+                files = data.get("files") if isinstance(data.get("files"), list) else []
+
+                # Jika file lama masih memuat saldo bawaan awal 5.000.000 saat belum ada goals/file, set ke 0
+                if raw_wallet == 5_000_000 and not goals and not files:
+                    raw_wallet = 0
+
+                base["wallet"] = max(0, raw_wallet)
+                base["goals"] = goals
+                base["next_id"] = int(data.get("next_id", 1) or 1)
+                base["avatar_file"] = str(data.get("avatar_file", "") or "")
+                base["files"] = files
+                try:
+                    DATA_FILE.write_text(
+                        json.dumps(base, ensure_ascii=False, indent=2),
+                        encoding="utf-8",
+                    )
+                except OSError:
+                    pass
+                return base
+        except (json.JSONDecodeError, OSError, ValueError, TypeError):
+            pass
+    return base
 
 
 def save():
